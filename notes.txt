@@ -10,13 +10,14 @@ Paikallinen testaaminen:
 2. Jupyterin käynnistäminen
   - Roihussa käytettiin sovellusta: Jupyter (Ei tässä vaiheessa "Jupyter for Courses")
   - Asetukset:
+    Tarkasta oikea projekti!
     Partition: gpuinteractive
     Module: python-tensorflow
   - Testataan vain että GPU+TF+Jupyter toimii
 
 3. Tehdään projektille tiedostot
   - Avaa Jupyter-terminaali (tai oikea)
-    PROJ_ID="project_2020796" #Katso esimerkiksi jupyterin käynnistämisestä
+    PROJ_ID="project_2022914" #Katso esimerkiksi jupyterin käynnistämisestä
     mkdir /projappl/$PROJ_ID/www_roihu_modules
     mkdir /projappl/$PROJ_ID/testikurssi
     cp tensorflow_examples.ipynb /projappl/$PROJ_ID/testikurssi/ #Kurssimateriaali
@@ -26,7 +27,7 @@ Paikallinen testaaminen:
 
         depends_on("python-tensorflow/2.21")
 
-        setenv("_COURSE_BASE_NAME", "testikurssi")
+        setenv("_COURSE_BASE_NAME", "savonia")
         setenv("_COURSE_NOTEBOOK", "roihu_testikurssi/tensorflow_examples.ipynb")
 
         setenv("_COURSE_GIT_REPO", "https://github.com/jannesavonia/roihu_testikurssi.git")
@@ -38,7 +39,159 @@ Paikallinen testaaminen:
         cores: 4
         time: "02:00:00"
         partition: "gpuinteractive"
-        mem: "16GB"
+        mem: "32GB"
 
 4. Käynnistä Jupyter for courses
+  Jos moduulia ei näy, niin Help->Restart web server
+
+Ollama:
+
+1. Paketti
+  mkdir -p /scratch/$PROJ_ID/ollama
+  mkdir -p /scratch/$PROJ_ID/ollama_models
+
+  cd /scratch/$PROJ_ID/ollama
+
+  curl -L https://ollama.com/download/ollama-linux-arm64.tar.zst \
+    -o ollama-linux-arm64.tar.zst
+
+  tar --zstd -xf ollama-linux-arm64.tar.zst
+
+2. Jupyterlab-terminaali
+  export OLLAMA_MODELS=/scratch/$PROJ_ID/ollama_models
+  export OLLAMA_HOST=127.0.0.1:11434
+
+  /scratch/$PROJ_ID/ollama/bin/ollama serve
+
+3. Toinen Jupyterlab-terminaali
+  export OLLAMA_HOST=127.0.0.1:11434
+  export OLLAMA_MODELS=/scratch/$PROJ_ID/ollama_models
+  /scratch/$PROJ_ID/ollama/bin/ollama pull llama3.2:3b
+
+  /scratch/$PROJ_ID/ollama/bin/ollama run llama3.2:3b "Explain what a GPU is in one sentence."
+  Katso kolmannelta terminaalilta
+  /scratch/$PROJ_ID/ollama/bin/ollama ps
+  että on GPU
+
+4. Käynnistysskripti
+  emacs /projappl/$PROJ_ID/www_roihu_modules/start_ollama.sh
+    #!/bin/bash
+
+    SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+
+    # Projektitunnus on kaksi hakemistotasoa skriptistä ylöspäin
+    PROJ_ID="$(basename "$(dirname "$SCRIPT_DIR")")"
+    echo "PROJ_ID=$PROJ_ID"
+
+    export OLLAMA_MODELS=/scratch/$PROJ_ID/ollama_models
+    export OLLAMA_HOST=127.0.0.1:11434
+
+    exec /scratch/$PROJ_ID/ollama/bin/ollama serve
+
+  chmod +x /projappl/$PROJ_ID/www_roihu_modules/start_ollama.sh
+  ls -l /projappl/$PROJ_ID/www_roihu_modules/start_ollama.sh
+
+5. Muokkaa testikurssi.lua
+-- Jupyter
+-- Tämän modulefile-tiedoston täydellinen polku, esimerkiksi:
+-- /projappl/project_2022914/www_roihu_modules/testikurssi2.lua
+local module_file = myFileName()
+-- Hakemisto, jossa modulefile sijaitsee:
+-- /projappl/project_2022914/www_roihu_modules
+local module_dir = module_file:match("(.+)/[^/]+$")
+-- Projektihakemisto:
+-- /projappl/project_2022914
+local project_dir = module_dir:match("(.+)/[^/]+$")
+-- Projektitunnus:
+-- project_2022914
+local PROJ_ID = project_dir:match("([^/]+)$")
+depends_on("python-tensorflow/2.21")
+setenv("_COURSE_BASE_NAME", "testikurssi")
+setenv(
+    "_COURSE_NOTEBOOK",
+    "roihu_testikurssi/tensorflow_examples.ipynb"
+)
+setenv(
+    "_COURSE_GIT_REPO",
+    "https://github.com/jannesavonia/roihu_testikurssi.git"
+)
+setenv("_COURSE_GIT_REF", "")
+setenv("_COURSE_NOTEBOOK_TYPE", "lab")
+
+-- Annetaan notebookille tämän projektin Ollama-käynnistysskripti.
+setenv(
+    "COURSE_START_OLLAMA",
+    pathJoin(
+        "/projappl",
+        PROJ_ID,
+        "www_roihu_modules",
+        "start_ollama.sh"
+    )
+)
+
+6. Ollaman käynnistys notebookista
+import os
+import subprocess
+import time
+import urllib.request
+
+OLLAMA_URL = "http://127.0.0.1:11434"
+
+
+def ollama_running():
+    try:
+        urllib.request.urlopen(
+            f"{OLLAMA_URL}/api/version",
+            timeout=1
+        )
+        return True
+    except Exception:
+        return False
+
+
+if not ollama_running():
+    start_script = os.environ["COURSE_START_OLLAMA"]
+
+    print(f"Käynnistetään Ollama: {start_script}")
+
+    subprocess.Popen(
+        [start_script],
+        stdout=subprocess.DEVNULL,
+        stderr=subprocess.DEVNULL,
+        start_new_session=True
+    )
+
+    for _ in range(30):
+        if ollama_running():
+            break
+        time.sleep(1)
+
+
+if ollama_running():
+    print("Ollama on käynnissä.")
+else:
+    raise RuntimeError("Ollaman käynnistäminen epäonnistui.")
+
+7. Ollaman kutsuminen notebookista
+import json
+import urllib.request
+
+url = "http://127.0.0.1:11434/api/generate"
+
+data = {
+    "model": "llama3.2:3b",
+    "prompt": "Explain what a GPU is in one sentence.",
+    "stream": False
+}
+
+request = urllib.request.Request(
+    url,
+    data=json.dumps(data).encode("utf-8"),
+    headers={"Content-Type": "application/json"}
+)
+
+with urllib.request.urlopen(request) as response:
+    result = json.loads(response.read().decode("utf-8"))
+
+print(result["response"])
 
