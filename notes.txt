@@ -1,0 +1,40 @@
+CSC Roihu - TensorFlow/GPU/Jupyter muistiinpanot
+
+1. Notebookin kopiointi Roihuun
+  - Paikallisella koneella tehty notebook kopioitiin Roihu-projektin tiedostoihin.
+
+2. Jupyterin käynnistäminen
+  - Roihussa käytettiin sovellusta: Jupyter (Ei tässä vaiheessa "Jupyter for Courses")
+  - Asetukset:
+    Partition: gpuinteractive
+    Module: python-tensorflow
+  - Testataan vain että GPU+TF+Jupyter toimii
+
+3. Tehdään projektille tiedostot
+  - Avaa Jupyter-terminaali (tai oikea)
+    PROJ_ID="project_2020796" #Katso esimerkiksi jupyterin käynnistämisestä
+    mkdir /projappl/$PROJ_ID/www_roihu_modules
+    mkdir /projappl/$PROJ_ID/testikurssi
+    cp tensorflow_examples.ipynb /projappl/$PROJ_ID/testikurssi/ #Kurssimateriaali
+
+    emacs  /projappl/$PROJ_ID/www_roihu_modules/testikurssi.lua
+        -- Jupyter
+
+        depends_on("python-tensorflow/2.21")
+
+        setenv("_COURSE_BASE_NAME", "testikurssi")
+        setenv("_COURSE_NOTEBOOK", "testikurssi/tensorflow_examples.ipynb")
+
+        setenv("_COURSE_GIT_REPO", "/projappl/project_2020796/testikurssi")
+        setenv("_COURSE_GIT_REF", "")
+
+        setenv("_COURSE_NOTEBOOK_TYPE", "lab")
+
+    emacs /projappl/$PROJ_ID/www_roihu_modules/testikurssi-resources.yml
+        cores: 4
+        time: "02:00:00"
+        partition: "gpuinteractive"
+        mem: "16GB"
+
+4. Käynnistä Jupyter for courses
+
