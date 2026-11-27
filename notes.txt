@@ -1,5 +1,9 @@
 CSC Roihu - TensorFlow/GPU/Jupyter muistiinpanot
 
+Paikallinen testaaminen:
+  jupterenv
+  jupyter lab --notebook-dir=$(pwd)
+
 1. Notebookin kopiointi Roihuun
   - Paikallisella koneella tehty notebook kopioitiin Roihu-projektin tiedostoihin.
 
