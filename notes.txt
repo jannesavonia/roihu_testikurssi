@@ -23,9 +23,9 @@ CSC Roihu - TensorFlow/GPU/Jupyter muistiinpanot
         depends_on("python-tensorflow/2.21")
 
         setenv("_COURSE_BASE_NAME", "testikurssi")
-        setenv("_COURSE_NOTEBOOK", "testikurssi/tensorflow_examples.ipynb")
+        setenv("_COURSE_NOTEBOOK", "roihu_testikurssi/tensorflow_examples.ipynb")
 
-        setenv("_COURSE_GIT_REPO", "/projappl/project_2020796/testikurssi")
+        setenv("_COURSE_GIT_REPO", "https://github.com/jannesavonia/roihu_testikurssi.git")
         setenv("_COURSE_GIT_REF", "")
 
         setenv("_COURSE_NOTEBOOK_TYPE", "lab")
